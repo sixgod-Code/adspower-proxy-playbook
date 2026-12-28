@@ -78,19 +78,26 @@ git clone https://github.com/sixgod-Code/adspower-proxy-playbook.git
 cd adspower-proxy-playbook
 ```
 
-#### Step 2：安装 `mihomo` 代理核心
+#### Step 2：安装 `mihomo` 代理核心（自动适配 x86-64 与 ARM64）
 
 > 如果你电脑上已经装过 `mihomo`（运行 `which mihomo` 有输出），可以跳过本步。
 
 ```bash
 mkdir -p ~/.local/bin
 
-# 从 MetaCubeX 官方 Release 自动下载最新 Linux amd64 版本
+# 自动识别架构（x86-64 PC/服务器 -> amd64；树莓派/H618/ARM64 小主机 -> arm64）
+case "$(uname -m)" in
+  x86_64)  MIHOMO_ARCH="amd64" ;;
+  aarch64) MIHOMO_ARCH="arm64" ;;
+  *) echo "暂未自动匹配的架构：$(uname -m)，请手动前往 Releases 下载" >&2; exit 1 ;;
+esac
+
+# 从 MetaCubeX 官方 Release 自动下载最新版
 MIHOMO_VER=$(curl -fsSL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
-echo "即将安装 mihomo ${MIHOMO_VER}"
+echo "即将安装 mihomo ${MIHOMO_VER} (${MIHOMO_ARCH})"
 
 curl -fSL -o /tmp/mihomo.gz \
-  "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VER}/mihomo-linux-amd64-${MIHOMO_VER}.gz"
+  "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VER}/mihomo-linux-${MIHOMO_ARCH}-${MIHOMO_VER}.gz"
 gunzip -c /tmp/mihomo.gz > ~/.local/bin/mihomo
 chmod +x ~/.local/bin/mihomo
 rm -f /tmp/mihomo.gz
@@ -99,7 +106,7 @@ rm -f /tmp/mihomo.gz
 ~/.local/bin/mihomo -v
 ```
 
-> 提示：如果下载 GitHub 较慢，也可以手动去 [MetaCubeX/mihomo Releases](https://github.com/MetaCubeX/mihomo/releases) 下载 `mihomo-linux-amd64-*.gz`，解压后重命名为 `mihomo` 放到 `~/.local/bin/mihomo` 并执行 `chmod +x ~/.local/bin/mihomo`。
+> 提示：如果下载 GitHub 较慢，也可以手动去 [MetaCubeX/mihomo Releases](https://github.com/MetaCubeX/mihomo/releases) 下载对应架构的 `.gz` 包，解压后重命名为 `mihomo` 放到 `~/.local/bin/mihomo` 并执行 `chmod +x ~/.local/bin/mihomo`。
 
 #### Step 3：安装并登录 AdsPower 原生桌面 App
 
@@ -303,7 +310,17 @@ loginctl enable-linger "$USER"
 
 ---
 
-## 四、仓库目录与进阶文档导航
+## 四、进阶玩法：Windows 真机 + 独立局域网代理盒（ARM64/LXC）与浏览器选型
+
+如果你希望彻底解决无头 Linux 的 `WebGL = 不支持` 痛点、同时不干扰主力机日常梯子或家里主旁路由，推荐采用 **「Windows 真机跑指纹浏览器 + 闲置 ARM64 小主机 / 轻量 LXC 做 7×24 多端口代理盒」** 架构：
+
+- 代理盒运行本仓库同一套脚本，只需指定 `LISTEN_HOST=<内网IP>` 与 `PROXY_AUTH='user:pass'`（脚本强制鉴权、严禁 `0.0.0.0`），并设 `LOG_LEVEL=warning` 保护 eMMC/TF 卡；
+- 本方案不仅适用于 AdsPower，对 **`Camoufox`（开源无限窗口 Firefox）**、**`BitBrowser`（10 免费）**、**`Dolphin Anty`（5 免费）**、**`MoreLogin`**、**`ixBrowser`** 等所有主流指纹浏览器 100% 通用。
+- 完整架构图、防套娃铁律与 2026 主流指纹浏览器选型对比见 **[docs/12-windows-and-lan-proxy-box.md](docs/12-windows-and-lan-proxy-box.md)**。
+
+---
+
+## 五、仓库目录与进阶文档导航
 
 ```text
 adspower-proxy-playbook/
@@ -323,7 +340,8 @@ adspower-proxy-playbook/
 │   ├── 08-e2e-verification.md                 端到端出口、WebRTC 与时区一致性验证
 │   ├── 09-troubleshooting.md                  14 类高频故障排查速查表
 │   ├── 10-security-and-checklist.md           安全红线与交付检查清单
-│   └── 11-ip-and-fingerprint-audit.md         代理纯净度、双栈 IPv6 漂移与指纹防穿帮深度指南
+│   ├── 11-ip-and-fingerprint-audit.md         代理纯净度、双栈 IPv6 漂移与指纹防穿帮深度指南
+│   └── 12-windows-and-lan-proxy-box.md        Windows 真机 + 独立局域网代理盒与主流指纹浏览器选型
 ├── scripts/
 │   ├── make_multiport.py                      由 YAML（可选 tier1.txt）生成 Fail-Closed 多端口配置
 │   ├── start.sh                               安全启动 mihomo（强校验 127.0.0.1 绑定与端口冲突）
@@ -343,7 +361,7 @@ adspower-proxy-playbook/
     └── test_scripts.py                        核心脚本单元测试（覆盖配置生成、导入清洗与安全扫描）
 ```
 
-## 五、开发测试与安全审计
+## 六、开发测试与安全审计
 
 提交修改前请本地验证单元测试与零泄露审计：
 

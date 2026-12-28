@@ -5,6 +5,8 @@
 #   PROXY_DIR    工作目录，默认 $HOME/adspower-proxies
 #   CONFIG       mihomo 配置文件（用于自动读取实际监听端口），默认 $PROXY_DIR/mihomo_multiport.yaml
 #   OUT          输出 TSV 路径，默认 $PROXY_DIR/test_raw.tsv
+#   LISTEN_HOST  代理监听地址，默认自动从 CONFIG 读取（回退 127.0.0.1）
+#   PROXY_AUTH   可选：SOCKS5 认证凭据（username:password），通过临时 600 配置文件传给 curl，不暴露在进程命令行
 #   PORTS        可选：显式指定空格分隔的端口列表，例如 "20001 20002 20005"
 #   PORT_START   可选：手动指定起始端口（未指定 PORTS 且无 CONFIG 时默认 20001）
 #   PORT_END     可选：手动指定结束端口（未指定 PORTS 且无 CONFIG 时默认 20014）
@@ -19,6 +21,8 @@ set -uo pipefail
 PROXY_DIR="${PROXY_DIR:-$HOME/adspower-proxies}"
 CONFIG="${CONFIG:-$PROXY_DIR/mihomo_multiport.yaml}"
 OUT="${OUT:-$PROXY_DIR/test_raw.tsv}"
+LISTEN_HOST="${LISTEN_HOST:-}"
+PROXY_AUTH="${PROXY_AUTH:-}"
 MAX_JOBS="${MAX_JOBS:-8}"
 TIMEOUT="${TIMEOUT:-20}"
 PRIMARY_URL="${PRIMARY_URL:-https://ipinfo.io/json}"
@@ -78,6 +82,34 @@ mkdir -p "$PROXY_DIR"
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
+# 自动从 CONFIG 读取 listen 地址（若未显式指定 LISTEN_HOST）
+if [ -z "$LISTEN_HOST" ] && [ -f "$CONFIG" ]; then
+  LISTEN_HOST=$(python3 - "$CONFIG" <<'PY' 2>/dev/null || true
+import sys
+try:
+    import yaml
+    d = yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}
+    for item in (d.get("listeners") or []):
+        if isinstance(item, dict) and item.get("listen"):
+            print(str(item["listen"]).strip())
+            break
+except Exception:
+    pass
+PY
+  )
+fi
+LISTEN_HOST="${LISTEN_HOST:-127.0.0.1}"
+
+# 若指定 PROXY_AUTH，写入 0600 临时 curl 配置文件避免密码出现在 ps 命令行
+CURL_AUTH_CFG=""
+if [ -n "$PROXY_AUTH" ]; then
+  CURL_AUTH_CFG="$TMP_DIR/curl_auth.cfg"
+  (
+    umask 077
+    printf 'proxy-user = "%s"\n' "${PROXY_AUTH//\"/\\\"}" > "$CURL_AUTH_CFG"
+  )
+fi
+
 parse_json() {
   python3 - "$1" <<'PY'
 import json, sys
@@ -105,8 +137,10 @@ PY
 
 curl_via_socks() {
   local port="$1" url="$2" out_file="$3"
+  local extra=()
+  [ -n "$CURL_AUTH_CFG" ] && extra+=(-K "$CURL_AUTH_CFG")
   env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u all_proxy -u ALL_PROXY \
-    curl -sS --socks5-hostname "127.0.0.1:$port" --max-time "$TIMEOUT" -o "$out_file" -w '%{time_total}' "$url" 2>/dev/null
+    curl "${extra[@]}" -sS --socks5-hostname "${LISTEN_HOST}:$port" --max-time "$TIMEOUT" -o "$out_file" -w '%{time_total}' "$url" 2>/dev/null
 }
 
 test_one() {

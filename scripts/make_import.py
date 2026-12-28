@@ -15,6 +15,7 @@ import datetime
 import os
 import re
 import sys
+from urllib.parse import quote
 
 PORT_RE = re.compile(r"127\.0\.0\.1:(\d{2,5})")
 FLAG_RE = re.compile(r"^[\U0001F1E6-\U0001F1FF\s]+")
@@ -117,8 +118,19 @@ def main():
     ap.add_argument("--tier1", help="tier1.txt 路径，默认 <dir>/tier1.txt")
     ap.add_argument("--port-map", help="可选：make_multiport.py 生成的 port-map.tsv，默认 <dir>/port-map.tsv")
     ap.add_argument("--out-dir", help="输出目录，默认 <dir>")
+    ap.add_argument("--host", default="127.0.0.1", help="写入导入文件的代理主机地址（本机为 127.0.0.1，局域网代理盒填其内网 IP）")
+    ap.add_argument("--auth", help="可选：写入导入文件的 SOCKS5 认证凭据（格式 username:password）")
     ap.add_argument("--show-exit-ip", action="store_true", help="在 test-results.md 中显示真实出口 IP（仅本机查看，勿外传）")
     args = ap.parse_args()
+
+    auth_prefix = ""
+    if args.auth:
+        if ":" not in args.auth:
+            sys.exit("--auth 格式错误，需为 username:password")
+        u, p = args.auth.split(":", 1)
+        if not u or not p:
+            sys.exit("--auth 用户名和密码均不能为空")
+        auth_prefix = f"{quote(u, safe='')}:{quote(p, safe='')}@"
 
     raw = args.raw or os.path.join(args.dir, "test_raw.tsv")
     tier1 = args.tier1 or os.path.join(args.dir, "tier1.txt")
@@ -153,7 +165,7 @@ def main():
             else:
                 raw_remark = node or f"{eff_region}-{port}".strip("-")
             remark = sanitize_remark(raw_remark) or f"PORT-{port}"
-            import_lines.append(f"socks5://127.0.0.1:{port}{{{remark}}}")
+            import_lines.append(f"socks5://{auth_prefix}{args.host}:{port}{{{remark}}}")
             notes = []
             if expected and good["ip"] and expected != good["ip"]:
                 notes.append("出口 IP 与清单记录不同")
@@ -173,6 +185,11 @@ def main():
     import_path = os.path.join(out_dir, "adspower-import.txt")
     with open(import_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(import_lines) + ("\n" if import_lines else ""))
+    if auth_prefix:
+        try:
+            os.chmod(import_path, 0o600)
+        except OSError:
+            pass
 
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     md = [
@@ -198,8 +215,10 @@ def main():
 
     print(f"已写出 {import_path}（共 {len(import_lines)} 条可用代理）")
     print(f"已写出 {md_path}")
-    if import_lines:
+    if import_lines and not auth_prefix:
         print("\n".join(import_lines))
+    elif import_lines and auth_prefix:
+        print("（导入文件含认证凭据，权限已设为 600，终端不回显明文密码，请直接查看文件）")
 
 
 if __name__ == "__main__":

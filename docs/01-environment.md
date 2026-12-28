@@ -8,11 +8,16 @@
   sudo apt update
   sudo apt install -y git python3 python3-yaml curl unzip openssl iproute2 file gzip
   ```
-- **安装 `mihomo` 二进制**（推荐放到 `~/.local/bin/mihomo`，所有脚本会自动识别）：
+- **安装 `mihomo` 二进制**（自动适配 `x86_64` 与 `aarch64` / ARM64，推荐放到 `~/.local/bin/mihomo`）：
   ```bash
   mkdir -p ~/.local/bin
+  case "$(uname -m)" in
+    x86_64)  MIHOMO_ARCH="amd64" ;;
+    aarch64) MIHOMO_ARCH="arm64" ;;
+    *) echo "不支持的架构：$(uname -m)" >&2; exit 1 ;;
+  esac
   MIHOMO_VER=$(curl -fsSL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
-  curl -fSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VER}/mihomo-linux-amd64-${MIHOMO_VER}.gz"
+  curl -fSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VER}/mihomo-linux-${MIHOMO_ARCH}-${MIHOMO_VER}.gz"
   gunzip -c /tmp/mihomo.gz > ~/.local/bin/mihomo
   chmod +x ~/.local/bin/mihomo
   rm -f /tmp/mihomo.gz

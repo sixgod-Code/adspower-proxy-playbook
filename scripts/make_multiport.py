@@ -15,6 +15,9 @@ make_multiport.py — 由 Clash/mihomo 节点配置（tier1.yaml）生成本地�
   # 方式 2：仅用 YAML，从 20001 起自动分配端口（可选去重与正则过滤）
   python3 make_multiport.py --src tier1.yaml --out mihomo_multiport.yaml --start-port 20001 --dedup-server
 
+  # 方式 3：局域网独立代理盒模式（如 ARM64 小主机 / LXC，强制带账密鉴权 + warning 护盘日志）
+  python3 make_multiport.py --src tier1.yaml --out mihomo_multiport.yaml --listen 192.0.2.50 --auth user:pass --log-level warning
+
   # 额外输出端口映射表（供 make_import.py 识别地区和备注）
   python3 make_multiport.py ... --map-out port-map.tsv
 """
@@ -60,6 +63,26 @@ def infer_region(node_name: str) -> str:
 def validate_port(port: int) -> None:
     if not (1024 <= port <= 65535):
         sys.exit(f"端口号超出安全范围（需在 1024-65535 之间）：{port}")
+
+
+def parse_auth(auth_str: str):
+    if not auth_str:
+        return None
+    if ":" not in auth_str:
+        sys.exit("--auth 格式错误，需为 username:password")
+    user, pwd = auth_str.split(":", 1)
+    if not user or not pwd:
+        sys.exit("--auth 用户名和密码均不能为空")
+    return {"username": user, "password": pwd}
+
+
+def validate_listen(listen: str, auth_entry) -> str:
+    addr = (listen or "").strip()
+    if not addr or addr in ("0.0.0.0", "::", "[::]", "*"):
+        sys.exit(f"安全拦截：禁止监听通配地址 '{addr}'，请指定 127.0.0.1 或具体内网 IP")
+    if addr != "127.0.0.1" and not auth_entry:
+        sys.exit("安全拦截：监听非 127.0.0.1 地址时必须通过 --auth username:password 启用认证")
+    return addr
 
 
 def parse_tier1_txt(path: str):
@@ -182,10 +205,27 @@ def main():
         action="store_true",
         help="为所有输出节点写入 ip-version: ipv4，缓解双栈节点访问 Cloudflare 等站点时漂移到异地 IPv6 机房的问题",
     )
+    ap.add_argument(
+        "--listen",
+        default="127.0.0.1",
+        help="监听地址，默认 127.0.0.1；若指定局域网 IP（代理盒模式），必须同时传入 --auth",
+    )
+    ap.add_argument(
+        "--auth",
+        help="可选：为每个 listener 配置鉴权（格式 username:password）；当 --listen 非 127.0.0.1 时必填",
+    )
+    ap.add_argument(
+        "--log-level",
+        choices=("silent", "error", "warning", "info", "debug"),
+        default="info",
+        help="mihomo 日志级别，默认 info（eMMC/TF 卡小主机推荐 warning 减少写入）",
+    )
     ap.add_argument("--map-out", help="可选：写出端口映射 TSV（port, region, node）")
     args = ap.parse_args()
 
     validate_port(args.start_port)
+    auth_entry = parse_auth(args.auth)
+    listen_addr = validate_listen(args.listen, auth_entry)
     with open(args.src, encoding="utf-8") as f:
         src = yaml.safe_load(f) or {}
     proxies = src.get("proxies") or []
@@ -209,14 +249,23 @@ def main():
             item["ip-version"] = "ipv4"
             out_proxies.append(item)
 
-    listeners = [
-        {"name": f"port-{port}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": name}
-        for port, _, name in mapping
-    ]
+    listeners = []
+    for port, _, name in mapping:
+        item = {
+            "name": f"port-{port}",
+            "type": "mixed",
+            "port": port,
+            "listen": listen_addr,
+            "proxy": name,
+        }
+        if auth_entry:
+            item["users"] = [dict(auth_entry)]
+        listeners.append(item)
+
     cfg = {
         "allow-lan": False,
         "mode": "rule",
-        "log-level": "info",
+        "log-level": args.log_level,
         "ipv6": False,
         "hosts": src.get("hosts", {}) or {},
         "proxies": out_proxies,
@@ -227,7 +276,8 @@ def main():
     atomic_write_yaml(args.out, cfg)
 
     lines = [f"{port}\t{region}\t{name}" for port, region, name in mapping]
-    print(f"已写出 {args.out}：{len(listeners)} 个 listener（仅 127.0.0.1，mixed），共 {len(proxies)} 个节点")
+    auth_note = "，已启用认证" if auth_entry else ""
+    print(f"已写出 {args.out}：{len(listeners)} 个 listener（{listen_addr}，mixed{auth_note}），共 {len(proxies)} 个节点")
     print("port\tregion\tnode")
     print("\n".join(lines))
     if args.map_out:
