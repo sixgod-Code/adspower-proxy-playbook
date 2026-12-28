@@ -1,0 +1,10 @@
+干净节点清单示例（共 4 个节点，3 个唯一出口 IP）
+说明：所有节点均为 ss / anytls / vless 协议，需经本地 mihomo 转为 127.0.0.1:20001+ mixed 端口后供 AdsPower 使用。
+
+节点 | 地区 | 协议 | 出口IP | ISP | 本地代理(HTTP/SOCKS5)
+HK-HOME-01 | HK | anytls | EXIT_IP_PLACEHOLDER_1 | ISP_PLACEHOLDER | 127.0.0.1:20001
+TW-ISP-DUP | TW | ss | EXIT_IP_PLACEHOLDER_2 | ISP_PLACEHOLDER | 未单独分配，同出口IP见 127.0.0.1:20002
+TW-ISP-01 | TW | ss | EXIT_IP_PLACEHOLDER_2 | ISP_PLACEHOLDER | 127.0.0.1:20002
+TW-ISP-02 | TW | vless | EXIT_IP_PLACEHOLDER_3 | ISP_PLACEHOLDER | 127.0.0.1:20003
+
+备注：本模板中出口 IP 与 ISP 均为占位符；make_multiport.py 与 make_import.py 同时兼容本格式与标准 Markdown 表格。

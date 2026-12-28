@@ -1,0 +1,28 @@
+# systemd 用户级服务模板：mihomo-adspower.service
+# 用途：让 mihomo 多端口代理随用户会话/开机自动拉起，并在异常退出后自动重启。
+#
+# 安装步骤（请将路径替换为你本机的实际路径）：
+#   mkdir -p ~/.config/systemd/user
+#   cp templates/mihomo-adspower.service.example ~/.config/systemd/user/mihomo-adspower.service
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now mihomo-adspower.service
+#   systemctl --user status mihomo-adspower.service
+#   # 如需退出桌面/SSH 后仍常驻：
+#   # loginctl enable-linger "$USER"
+
+[Unit]
+Description=mihomo local multi-port proxy for AdsPower
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/adspower-proxies
+ExecStart=%h/.local/bin/mihomo -d %h/adspower-proxies -f %h/adspower-proxies/mihomo_multiport.yaml
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

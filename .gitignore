@@ -1,0 +1,50 @@
+# 含节点服务器地址和凭据的配置（仅允许 templates 与 .github 下的脱敏/CI 文件）
+*.yaml
+*.yml
+!templates/*.yaml
+!templates/*.yml
+!.github/**/*.yml
+!.github/**/*.yaml
+tier1.yaml
+mihomo_multiport.yaml
+
+# 节点清单与端口映射（可能含真实出口 IP）
+tier1.txt
+proxy_list_tier1.txt
+port-map.tsv
+
+# 下载文件与二进制
+*.zip
+*.part
+*.deb
+*.crx
+*.7z
+mihomo
+SunBrowser
+
+# 日志、PID 与原始输出
+*.log
+*.pid
+*.tsv
+cache.db
+
+# 运行产物（可能含出口 IP）
+adspower-import.txt
+test-results.md
+out/
+
+# 密钥、环境变量与备份
+*.pem
+*.key
+*.bak
+*recovery*
+*.pdf
+.env
+.env.*
+
+# 系统与 Python 缓存
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
