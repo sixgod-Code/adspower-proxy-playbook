@@ -6,9 +6,19 @@
 - **基础命令行依赖**：
   ```bash
   sudo apt update
-  sudo apt install -y python3 python3-yaml curl unzip openssl iproute2 file
+  sudo apt install -y git python3 python3-yaml curl unzip openssl iproute2 file gzip
   ```
-- **mihomo 二进制**：从官方 Release 下载对应 `linux-amd64` 二进制并赋予可执行权限，推荐放到 `~/.local/bin/mihomo`（或在 `PATH` 中可见，也可通过 `MIHOMO_BIN` 环境变量指定）。
+- **安装 `mihomo` 二进制**（推荐放到 `~/.local/bin/mihomo`，所有脚本会自动识别）：
+  ```bash
+  mkdir -p ~/.local/bin
+  MIHOMO_VER=$(curl -fsSL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
+  curl -fSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VER}/mihomo-linux-amd64-${MIHOMO_VER}.gz"
+  gunzip -c /tmp/mihomo.gz > ~/.local/bin/mihomo
+  chmod +x ~/.local/bin/mihomo
+  rm -f /tmp/mihomo.gz
+  ~/.local/bin/mihomo -v
+  ```
+  如已安装在其他路径，运行脚本时可通过环境变量 `MIHOMO_BIN=/path/to/mihomo` 指定。
 
 ## 1.2 安装 AdsPower Global（Linux .deb）
 
