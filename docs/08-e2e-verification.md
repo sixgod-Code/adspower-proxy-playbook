@@ -26,7 +26,10 @@ ls -lh ~/.config/adspower_global/cwd_global/chrome_*/SunBrowser
    - `country` 与 Profile 名称中的 `REGION` 及第 8.1 节实测一致；
    - `city` / `org` 符合预期代理线路（**绝不能显示宿主机直连出口所在国家/机房**）；
    - `timezone` 与浏览器系统时区一致（可在开发者工具 Console 执行 `Intl.DateTimeFormat().resolvedOptions().timeZone` 核对）；
-   - 如需深度体检，可顺手打开 `https://browserleaks.com/webrtc` 或 `https://browserleaks.com/dns`，确认未泄露宿主机真实公网 IP 与本机 DNS。
+   - 如需深度体检，可打开 `https://browserleaks.com/webrtc`、`https://browserleaks.com/dns` 或 Net.Coffee 等检测站，重点核对三项：
+     1. 无宿主机真实 IP 与本机 DNS 泄露；
+     2. 访问双栈站点时出口未从住宅 IPv4 漂移为异地机房 IPv6（若漂移见 `docs/11-ip-and-fingerprint-audit.md`）；
+     3. `WebGL` 渲染器正常输出（不显示「不支持」），避免暴露无头容器特征。
 5. 验证完成后关闭该 Profile 窗口，再测试下一个 Profile。
 
 ## 8.3 查看本地启动日志核验

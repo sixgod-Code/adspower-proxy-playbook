@@ -177,6 +177,11 @@ def main():
         default="REJECT",
         help="兜底规则，默认 REJECT（Fail-Closed，防止未绑定 proxy 的流量泄漏本机 IP）",
     )
+    ap.add_argument(
+        "--force-ipv4",
+        action="store_true",
+        help="为所有输出节点写入 ip-version: ipv4，缓解双栈节点访问 Cloudflare 等站点时漂移到异地 IPv6 机房的问题",
+    )
     ap.add_argument("--map-out", help="可选：写出端口映射 TSV（port, region, node）")
     args = ap.parse_args()
 
@@ -196,6 +201,14 @@ def main():
         dedup_server=args.dedup_server,
     )
 
+    out_proxies = proxies
+    if args.force_ipv4:
+        out_proxies = []
+        for p in proxies:
+            item = dict(p)
+            item["ip-version"] = "ipv4"
+            out_proxies.append(item)
+
     listeners = [
         {"name": f"port-{port}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": name}
         for port, _, name in mapping
@@ -206,7 +219,7 @@ def main():
         "log-level": "info",
         "ipv6": False,
         "hosts": src.get("hosts", {}) or {},
-        "proxies": proxies,
+        "proxies": out_proxies,
         "listeners": listeners,
         "rules": [f"MATCH,{args.fallback_rule}"],
     }

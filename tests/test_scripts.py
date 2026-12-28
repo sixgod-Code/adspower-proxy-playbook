@@ -65,6 +65,7 @@ class TestMakeMultiport(unittest.TestCase):
                     "--dedup-server",
                     "--exclude-regex",
                     "剩余流量",
+                    "--force-ipv4",
                     "--map-out",
                     map_out,
                 ],
@@ -79,6 +80,8 @@ class TestMakeMultiport(unittest.TestCase):
             self.assertFalse(cfg["allow-lan"])
             self.assertEqual(cfg["rules"], ["MATCH,REJECT"])
             self.assertEqual(len(cfg["listeners"]), 2)
+            for proxy in cfg["proxies"]:
+                self.assertEqual(proxy.get("ip-version"), "ipv4")
             for item in cfg["listeners"]:
                 self.assertEqual(item["listen"], "127.0.0.1")
                 self.assertEqual(item["type"], "mixed")

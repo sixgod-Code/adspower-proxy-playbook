@@ -32,11 +32,12 @@ cat ~/adspower-proxies/adspower-import.txt
 1. 进入 **Profiles** 列表，新建或编辑目标 Profile。
 2. 在代理设置中选择 **Saved proxies**（已保存的代理），挑选对应的 `127.0.0.1:PORT` 条目。
 3. **推荐 Profile 命名规范**：`REGION-PORT` 或 `REGION-序号-PORT`（例如 `HK-20001`、`TW-01-20002`），一眼就能核对当前 Profile 走哪条线路和端口。
-4. **防指纹/防泄露关键选项**（强烈建议同时检查）：
-   - **WebRTC**：设为「替换（基于代理 IP）」或「禁用」，防止暴露宿主机真实 IP；
+4. **防指纹/防泄露关键选项**（强烈建议同时检查，深度避坑见 `docs/11-ip-and-fingerprint-audit.md`）：
+   - **WebRTC**：优先设为「替换（Replace，基于代理 IP）」或「禁用」（比 `Proxy UDP` 更不易受上游 UDP 丢包影响）；
    - **时区（Timezone）**：设为「基于 IP 自动匹配」；
    - **地理位置（Geolocation）**：设为「基于 IP 自动匹配」或「询问/禁用」；
-   - **语言（Language）**：按目标地区或「基于 IP 自动匹配」配置。
+   - **语言（Language）**：按目标地区或「基于 IP 自动匹配」配置；
+   - **指纹一致性**：保持「随机指纹 = 关闭」，避免每次启动变更环境；确保操作系统、核数（`4/8/12/16`）、显卡与字体数量合理协调。
 5. 保存 Profile。
 
 > 提示：AdsPower Free 套餐通常仅包含有限个 Profile 配额（例如 2 个）；多余的可用代理端口可保存在 Proxies 列表中作为热备切换。

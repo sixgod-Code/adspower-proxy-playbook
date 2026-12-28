@@ -16,6 +16,8 @@
 | AdsPower 界面 Check proxy 失败 | 代理类型选错（应为 Socks5）、端口填错或 mihomo 未运行 | 本地用 `curl --socks5-hostname` 验证同一端口 | 修正为 `Socks5`、`127.0.0.1` 和正确端口 |
 | Local API `127.0.0.1:50325` 无法连接或 `20725` 返回 `401 Unauthorized` | 8.12.17 内部服务监听在 `20725` 且需授权 / Free 套餐未开放 | `ss -ltnp \| grep -i adspower` | 不绕过 401，直接使用原生 GUI 操作 |
 | 启动日志有 dbus 或 GPU 报错 | 无头桌面环境缺少 dbus 或显卡驱动差异 | 观察窗口是否正常渲染 | dbus 报错一般可忽略；若 GPU 崩溃闪退，启动命令增加 `--disable-gpu` |
+| `ipinfo.io` 显示住宅 IPv4，但访问双栈站变成异地机房 IPv6 | 远端代理节点双栈优先 IPv6，或上游对 AI/特定域名做了机房 IPv6 解锁分流 | 在浏览器中用双栈检测页核对出口 IP 与 ASN | 尝试 `REGENERATE=1 FORCE_IPV4=1` 强制 `ip-version: ipv4` 复测；若属上游 SNI 强制分流则更换纯 IPv4 住宅节点（详见 `docs/11-ip-and-fingerprint-audit.md`） |
+| 指纹检测页显示 WebGL 渲染器/指纹「不支持」 | 无头 Linux 环境缺少图形库，或 AdsPower 传入了冲突的 `--disable-gpu` 覆盖了 SwiftShader | `pgrep -af SunBrowser`；检查 `libvk_swiftshader.so` 依赖 | 补齐 `libegl1/libgles2/libvulkan1` 排查软渲染，或将 AdsPower 迁至带真实 GPU 的桌面系统；清理无效启动参数（详见 `docs/11-ip-and-fingerprint-audit.md`） |
 
 ## 常用一键诊断命令
 

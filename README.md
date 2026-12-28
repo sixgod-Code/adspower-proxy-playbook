@@ -207,10 +207,11 @@ socks5://127.0.0.1:20003{JP-ISP-01}
 2. **命名建议**：按 `地区-端口` 命名（例如 `HK-20001`、`TW-20002`），以后一眼就知道这个浏览器走的哪条线路。
 3. **选择代理**：在 Proxy 栏选择 **Saved proxies（已保存的代理）**，选中对应的 `127.0.0.1:20001`。
 4. **必改的 4 项防泄露指纹设置**（避免 IP 在香港、浏览器却暴露真实时区或宿主机 IP）：
-   - **WebRTC**：选 **替换（基于代理 IP）** 或 **禁用**；
+   - **WebRTC**：优先选 **替换（Replace，基于代理 IP）** 或 **禁用**（比 `Proxy UDP` 更不受上游 UDP 丢包影响）；
    - **时区（Timezone）**：选 **基于 IP 自动匹配**；
    - **地理位置（Geolocation）**：选 **基于 IP 自动匹配** 或 **询问/禁用**；
-   - **语言（Language）**：选 **基于 IP 自动匹配** 或与目标地区一致。
+   - **语言（Language）**：选 **基于 IP 自动匹配** 或与目标地区一致；
+   - **指纹一致性**：关闭「每次启动随机指纹」，保持同一 Profile 长期固定；硬件核数（如 `4/8/12/16`）、显卡型号与系统类型保持协调（详见 [docs/11-ip-and-fingerprint-audit.md](docs/11-ip-and-fingerprint-audit.md)）。
 5. 点击保存。
 
 ---
@@ -242,7 +243,10 @@ socks5://127.0.0.1:20003{JP-ISP-01}
 1. 打开 `https://ipinfo.io/json`：
    - 核对 `country`、`city`、`org` 与该 Profile 绑定端口的地区一致（**绝不能是本机直连所在地区**）；
    - 核对 `timezone` 是否与目标地区一致（可在浏览器按 `F12` → Console 输入 `Intl.DateTimeFormat().resolvedOptions().timeZone` 对比）。
-2. （可选深度体检）打开 `https://browserleaks.com/webrtc` 与 `https://browserleaks.com/dns`，确认没有泄露宿主机真实 IP 与本地 DNS。
+2. （可选深度体检）打开 `https://browserleaks.com/webrtc`、`https://browserleaks.com/dns` 或 Net.Coffee 等综合检测页，核对：
+   - 未泄露宿主机真实 IP 与本地 DNS；
+   - 访问双栈站点时出口未从住宅 IPv4 漂移为异地机房 IPv6（若遇到漂移，可加 `FORCE_IPV4=1` 重试或更换纯 IPv4 住宅节点，详见 [docs/11-ip-and-fingerprint-audit.md](docs/11-ip-and-fingerprint-audit.md)）；
+   - `WebGL` 正常渲染（如在无 GPU Linux 容器中显示「不支持」，请按 [docs/11-ip-and-fingerprint-audit.md](docs/11-ip-and-fingerprint-audit.md) 排查软渲染，或改在真实 Windows 桌面机运行 AdsPower）。
 3. 验证无误后，就可以放心投入日常使用！
 
 ---
@@ -318,7 +322,8 @@ adspower-proxy-playbook/
 │   ├── 07-kernel-repair.md                    Linux 8.12.17 内核损坏深度根因分析与无损修复
 │   ├── 08-e2e-verification.md                 端到端出口、WebRTC 与时区一致性验证
 │   ├── 09-troubleshooting.md                  14 类高频故障排查速查表
-│   └── 10-security-and-checklist.md           安全红线与交付检查清单
+│   ├── 10-security-and-checklist.md           安全红线与交付检查清单
+│   └── 11-ip-and-fingerprint-audit.md         代理纯净度、双栈 IPv6 漂移与指纹防穿帮深度指南
 ├── scripts/
 │   ├── make_multiport.py                      由 YAML（可选 tier1.txt）生成 Fail-Closed 多端口配置
 │   ├── start.sh                               安全启动 mihomo（强校验 127.0.0.1 绑定与端口冲突）

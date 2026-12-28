@@ -7,6 +7,7 @@
 #   PORT_START      未使用 tier1.txt 时的起始端口，默认 20001
 #   REGENERATE      设为 1 时强制重新生成配置并重启 mihomo（默认 0）
 #   DEDUP_SERVER    设为 1 且无 tier1.txt 时，按 server:port 自动去重（默认 0）
+#   FORCE_IPV4      设为 1 时为节点写入 ip-version: ipv4，缓解双栈 IPv6 机房漂移（默认 0）
 #   INCLUDE_REGEX   可选：仅保留匹配正则的节点（无 tier1.txt 时生效）
 #   EXCLUDE_REGEX   可选：排除匹配正则的节点（无 tier1.txt 时生效）
 set -euo pipefail
@@ -19,6 +20,7 @@ export CONFIG="${CONFIG:-$PROXY_DIR/mihomo_multiport.yaml}"
 PORT_START="${PORT_START:-20001}"
 REGENERATE="${REGENERATE:-0}"
 DEDUP_SERVER="${DEDUP_SERVER:-0}"
+FORCE_IPV4="${FORCE_IPV4:-0}"
 
 regenerated=0
 
@@ -26,6 +28,7 @@ echo "== 1. 准备多端口配置 =="
 if [ "$REGENERATE" = "1" ] || [ ! -f "$CONFIG" ]; then
   [ -f "$PROXY_DIR/tier1.yaml" ] || { echo "错误：找不到节点文件 $PROXY_DIR/tier1.yaml" >&2; exit 1; }
   cmd=(python3 "$HERE/make_multiport.py" --src "$PROXY_DIR/tier1.yaml" --out "$CONFIG" --map-out "$PROXY_DIR/port-map.tsv")
+  [ "$FORCE_IPV4" = "1" ] && cmd+=(--force-ipv4)
   if [ -f "$PROXY_DIR/tier1.txt" ]; then
     cmd+=(--tier1-txt "$PROXY_DIR/tier1.txt")
   else
