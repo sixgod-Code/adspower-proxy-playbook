@@ -122,5 +122,5 @@ socks5://demo:REPLACE_WITH_STRONG_PASS@192.0.2.50:20002{TW-ISP-01}
 
 ### 推荐的零成本双核组合
 
-- **日常主力无限多开 + 极致隐私**：**`Camoufox`**（本地持久化配置目录 + 直连局域网代理盒端口，\$0 无限窗口，零云端同步）；
+- **日常主力无限多开 + 极致隐私**：**`Camoufox`**（本地持久化 `user_data_dir` + 显式固定标准 `locale` + 直连局域网代理盒端口，\$0 无限窗口，零云端同步；即使在无 GPU Linux 下实测也能开箱正常渲染 WebGL，参考启动模板 `templates/camoufox_launch.example.py`）；
 - **Chrome 扩展刚需兜底**：**Windows 原生 `AdsPower` 免费 2 窗口**（放 1–2 个最核心账号）。

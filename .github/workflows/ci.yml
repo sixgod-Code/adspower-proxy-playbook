@@ -32,7 +32,7 @@ jobs:
           python - <<'PY'
           import glob, sys
           bad = []
-          for pat in ("scripts/*.sh", "scripts/*.py", "tests/*.py"):
+          for pat in ("scripts/*.sh", "scripts/*.py", "tests/*.py", "templates/*.py"):
               for path in sorted(glob.glob(pat)):
                   if b"\r\n" in open(path, "rb").read():
                       bad.append(path)
@@ -50,7 +50,7 @@ jobs:
           done
 
       - name: Python syntax check (py_compile)
-        run: python -m py_compile scripts/*.py tests/*.py
+        run: python -m py_compile scripts/*.py tests/*.py templates/*.py
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

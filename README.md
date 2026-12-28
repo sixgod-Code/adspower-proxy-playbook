@@ -354,6 +354,7 @@ adspower-proxy-playbook/
 ├── templates/
 │   ├── mihomo_multiport.example.yaml          脱敏多端口配置示例（含 MATCH,REJECT 熔断）
 │   ├── mihomo-adspower.service.example        systemd 用户级持久化托管单元示例
+│   ├── camoufox_launch.example.py             Camoufox 持久化启动模板（固定 locale 避开 geoip 方言坑）
 │   ├── tier1.example.txt                      脱敏节点清单格式示例
 │   ├── adspower-import.example.txt            AdsPower 批量导入格式示例
 │   └── test-results.example.md                中文测速报告示例
